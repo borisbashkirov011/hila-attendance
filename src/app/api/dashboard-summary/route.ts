@@ -1,12 +1,12 @@
 import { timingSafeEqual } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { getPaymentEntries } from "@/lib/data/payment-schedule";
-import { getReceiptsForYear } from "@/lib/data/receipts";
+import { getReceiptIncomeForYear } from "@/lib/data/receipt-income";
 import { getMorningData } from "@/lib/data/morning";
-import { countedTotal, paymentRequests, receiptsForYear, type MorningDocument } from "@/lib/utils/morning-documents";
+import { paymentRequests, type MorningDocument } from "@/lib/utils/morning-documents";
 import { buildQuotaLookup, type PaymentEntry, type QuotaOverride } from "@/lib/utils/payment-schedule";
 import { toDateOnlyString } from "@/lib/utils/payment-dates";
-import { OSEK_PATUR_LIMIT } from "@/components/TaxProgressBar";
+import { osekPaturLimit } from "@/lib/utils/osek-patur";
 
 // Read-only summary for Hila's dashboard. Requires `Authorization: Bearer <DASHBOARD_TOKEN>`.
 export const dynamic = "force-dynamic";
@@ -69,10 +69,10 @@ export async function GET(request: Request) {
   const logColumns =
     "id, source_id, work_date, description, hours_worked, expected_payment_date, net_amount, status, income_sources(name)";
 
-  const [entries, receipts, sourcesRes, quotasRes, monthLogsRes, upcomingRes, overdueRes, morning] =
+  const [entries, receiptIncome, sourcesRes, quotasRes, monthLogsRes, upcomingRes, overdueRes, morning] =
     await Promise.all([
       getPaymentEntries(monthStart, nextEnd),
-      getReceiptsForYear(now.getFullYear()),
+      getReceiptIncomeForYear(now.getFullYear()),
       supabase.from("income_sources").select("id, name, standard_hours").eq("is_active", true).order("name"),
       supabase.from("source_hour_quotas").select("source_id, month, hours").eq("month", month),
       supabase.from("work_logs").select("source_id, hours_worked").gte("work_date", monthStart).lte("work_date", monthEnd),
@@ -99,7 +99,6 @@ export async function GET(request: Request) {
     }))
     .filter((h) => h.worked > 0 || h.quota !== null);
 
-  const ytdIncome = receipts.reduce((sum, r) => sum + (Number(r.amount) || 0), countedTotal(receiptsForYear(morning.documents, now.getFullYear())));
   const requests = paymentRequests(morning.documents);
   const toRequest = (d: MorningDocument) => ({ date: d.date, clientName: d.clientName, amount: Math.round(d.amount) });
   const shift = (log: LogRow) => ({
@@ -122,7 +121,7 @@ export async function GET(request: Request) {
         net: Math.round(entries.filter((e) => e.paymentDate === date).reduce((s, e) => s + e.net, 0)),
       })),
       hours,
-      osekPatur: { limit: OSEK_PATUR_LIMIT, ytdIncome: Math.round(ytdIncome) },
+      osekPatur: { limit: osekPaturLimit(now.getFullYear()), ytdIncome: Math.round(receiptIncome.total) },
       // null until the Morning API key is set. Includes client names: the dashboard must keep them behind its login.
       paymentRequests:
         morning.state === "off"

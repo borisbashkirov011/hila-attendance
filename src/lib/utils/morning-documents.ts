@@ -16,10 +16,6 @@ const REQUEST_TYPES = [20, 300];
 const RECEIPT_TYPES = [320, 400, 405];
 export const MORNING_TYPES = [...REQUEST_TYPES, ...RECEIPT_TYPES];
 
-// From this date receipts come from Morning, so earlier ones that were typed in by hand
-// are not counted twice toward the osek patur limit.
-export const MORNING_RECEIPTS_FROM = "2027-01-01";
-
 type Raw = Record<string, unknown>;
 const obj = (value: unknown): Raw => (value && typeof value === "object" ? (value as Raw) : {});
 const str = (value: unknown): string => (typeof value === "string" ? value : "");
@@ -56,10 +52,6 @@ export function receiptsForYear(documents: MorningDocument[], year: number): Mor
   return documents
     .filter((d) => d.kind === "receipt" && d.status !== "cancelled" && d.date.startsWith(`${year}-`))
     .sort(newestFirst);
-}
-
-export function countedTotal(receipts: MorningDocument[]): number {
-  return receipts.filter((r) => r.date >= MORNING_RECEIPTS_FROM).reduce((sum, r) => sum + r.amount, 0);
 }
 
 export function paymentRequests(documents: MorningDocument[]) {
