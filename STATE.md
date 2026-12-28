@@ -33,6 +33,13 @@ Next.js 16 (App Router, `src/proxy.ts` instead of middleware) + React 19 + TS st
 - Manual-payment sources: log form shows payment date + description fields.
 - Premium (פרמיה, from 2027, ≤1300/month, שוטף+60): NOT built — rules TBD by user.
 
+## Session 2026-12-28: Morning (Green Invoice), read-only
+- Env: `MORNING_API_ID`, `MORNING_API_SECRET` (Best plan or higher). Unset = feature hidden. Optional `MORNING_API_URL` / `MORNING_TOKEN_URL` for the sandbox.
+- `src/lib/data/morning.ts` (`getMorningData`): documents via `/documents/search`, cached 4h because Best has ~500 API calls a month; "רענון" button on `/taxes` clears it.
+- Receipts from Morning count toward osek patur and actual income only from 2027-01-01 (`MORNING_RECEIPTS_FROM`), since 2026 receipts were typed in by hand. Client names are never stored in Supabase.
+- `/api/dashboard-summary` now has `paymentRequests` (with client names; the dashboard keeps them behind its login).
+- NOT yet checked against the real account: response field names and which document types Hila uses (`src/lib/utils/morning-documents.ts`).
+
 ## Done previous session
 - Passcode login (1412) + token-protected calendar feed.
 - Fixes: receipt edit now saves new file (old file removed); expenses filtered to current year; dashboard shift modal closes on save; payment day 29–31 no longer overflows; `/taxes` actual income no longer misses cross-year receipts.
