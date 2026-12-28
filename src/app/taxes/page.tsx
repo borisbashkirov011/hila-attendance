@@ -10,6 +10,9 @@ import ReceiptRow from "@/components/ReceiptRow";
 import IncomeSummaryWidget from "@/components/IncomeSummaryWidget";
 import { formatCurrency } from "@/lib/utils/format";
 import { getReceiptsForPaymentMonth, getReceiptsForYear } from "@/lib/data/receipts";
+import { getMorningData } from "@/lib/data/morning";
+import { countedTotal, receiptsForYear } from "@/lib/utils/morning-documents";
+import MorningSection from "@/components/MorningSection";
 import { getExpensesForYear } from "@/lib/data/expenses";
 import { INCOME_SOURCE_COLUMNS, type IncomeSource } from "@/lib/types/income-source";
 import { getPaymentEntries } from "@/lib/data/payment-schedule";
@@ -77,6 +80,7 @@ export default async function TaxesPage({
     receipts,
     targetMonthReceipts,
     expenses,
+    morning,
   ] = await Promise.all([
     getPaymentEntries(monthStart, monthEnd),
     supabase
@@ -87,6 +91,7 @@ export default async function TaxesPage({
     getReceiptsForYear(year),
     getReceiptsForPaymentMonth(targetMonthValue),
     getExpensesForYear(year),
+    getMorningData(),
   ]);
 
   const totals = paymentEntries.reduce(
@@ -106,7 +111,9 @@ export default async function TaxesPage({
 
   const actualIncome = targetMonthReceipts.reduce(
     (sum, receipt) => sum + (Number(receipt.amount) || 0),
-    0
+    countedTotal(
+      receiptsForYear(morning.documents, targetDate.getFullYear()).filter((r) => r.date.startsWith(targetMonthValue))
+    )
   );
 
   const freelanceSources = (sourcesData ?? []) as IncomeSource[];
@@ -148,6 +155,8 @@ export default async function TaxesPage({
         entries={paymentEntries}
         monthLabel={monthLabel(targetDate)}
       />
+
+      <MorningSection data={morning} year={year} />
 
       <div className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">

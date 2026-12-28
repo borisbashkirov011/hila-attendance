@@ -2,6 +2,8 @@ import { timingSafeEqual } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { getPaymentEntries } from "@/lib/data/payment-schedule";
 import { getReceiptsForYear } from "@/lib/data/receipts";
+import { getMorningData } from "@/lib/data/morning";
+import { countedTotal, paymentRequests, receiptsForYear, type MorningDocument } from "@/lib/utils/morning-documents";
 import { buildQuotaLookup, type PaymentEntry, type QuotaOverride } from "@/lib/utils/payment-schedule";
 import { toDateOnlyString } from "@/lib/utils/payment-dates";
 import { OSEK_PATUR_LIMIT } from "@/components/TaxProgressBar";
@@ -67,7 +69,7 @@ export async function GET(request: Request) {
   const logColumns =
     "id, source_id, work_date, description, hours_worked, expected_payment_date, net_amount, status, income_sources(name)";
 
-  const [entries, receipts, sourcesRes, quotasRes, monthLogsRes, upcomingRes, overdueRes] =
+  const [entries, receipts, sourcesRes, quotasRes, monthLogsRes, upcomingRes, overdueRes, morning] =
     await Promise.all([
       getPaymentEntries(monthStart, nextEnd),
       getReceiptsForYear(now.getFullYear()),
@@ -81,6 +83,7 @@ export async function GET(request: Request) {
         .eq("status", "pending")
         .lt("expected_payment_date", today)
         .order("expected_payment_date"),
+      getMorningData(),
     ]);
 
   const quotaFor = buildQuotaLookup((quotasRes.data ?? []) as QuotaOverride[]);
@@ -96,7 +99,9 @@ export async function GET(request: Request) {
     }))
     .filter((h) => h.worked > 0 || h.quota !== null);
 
-  const ytdIncome = receipts.reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+  const ytdIncome = receipts.reduce((sum, r) => sum + (Number(r.amount) || 0), countedTotal(receiptsForYear(morning.documents, now.getFullYear())));
+  const requests = paymentRequests(morning.documents);
+  const toRequest = (d: MorningDocument) => ({ date: d.date, clientName: d.clientName, amount: Math.round(d.amount) });
   const shift = (log: LogRow) => ({
     date: log.work_date,
     sourceName: log.income_sources?.name ?? "",
@@ -118,6 +123,16 @@ export async function GET(request: Request) {
       })),
       hours,
       osekPatur: { limit: OSEK_PATUR_LIMIT, ytdIncome: Math.round(ytdIncome) },
+      // null until the Morning API key is set. Includes client names: the dashboard must keep them behind its login.
+      paymentRequests:
+        morning.state === "off"
+          ? null
+          : {
+              ok: morning.state === "ok",
+              openTotal: Math.round(requests.open.reduce((sum, d) => sum + d.amount, 0)),
+              open: requests.open.map(toRequest),
+              recentlyPaid: requests.paid.slice(0, 5).map(toRequest),
+            },
       upcomingShifts: ((upcomingRes.data ?? []) as unknown as LogRow[]).map(shift),
       overduePayments: ((overdueRes.data ?? []) as unknown as LogRow[]).map(shift),
     },
