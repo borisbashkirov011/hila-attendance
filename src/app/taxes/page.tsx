@@ -9,9 +9,9 @@ import AddExpenseButton from "@/components/AddExpenseButton";
 import ReceiptRow from "@/components/ReceiptRow";
 import IncomeSummaryWidget from "@/components/IncomeSummaryWidget";
 import { formatCurrency } from "@/lib/utils/format";
-import { getReceiptsForPaymentMonth, getReceiptsForYear } from "@/lib/data/receipts";
+import { getReceiptsForYear } from "@/lib/data/receipts";
 import { getMorningData } from "@/lib/data/morning";
-import { countedTotal, receiptsForYear } from "@/lib/utils/morning-documents";
+import { getReceiptIncomeForMonth } from "@/lib/data/receipt-income";
 import MorningSection from "@/components/MorningSection";
 import { getExpensesForYear } from "@/lib/data/expenses";
 import { INCOME_SOURCE_COLUMNS, type IncomeSource } from "@/lib/types/income-source";
@@ -78,7 +78,7 @@ export default async function TaxesPage({
     paymentEntries,
     { data: sourcesData },
     receipts,
-    targetMonthReceipts,
+    actualIncome,
     expenses,
     morning,
   ] = await Promise.all([
@@ -89,7 +89,7 @@ export default async function TaxesPage({
       .eq("category", "freelance")
       .eq("is_active", true),
     getReceiptsForYear(year),
-    getReceiptsForPaymentMonth(targetMonthValue),
+    getReceiptIncomeForMonth(targetMonthValue),
     getExpensesForYear(year),
     getMorningData(),
   ]);
@@ -108,13 +108,6 @@ export default async function TaxesPage({
   );
 
   const breakdown = calculateTaxBreakdown(totals.employee, totals.freelance);
-
-  const actualIncome = targetMonthReceipts.reduce(
-    (sum, receipt) => sum + (Number(receipt.amount) || 0),
-    countedTotal(
-      receiptsForYear(morning.documents, targetDate.getFullYear()).filter((r) => r.date.startsWith(targetMonthValue))
-    )
-  );
 
   const freelanceSources = (sourcesData ?? []) as IncomeSource[];
 
@@ -160,8 +153,13 @@ export default async function TaxesPage({
 
       <div className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
-          קבלות ({year})
+          {morning.state === "off" ? `קבלות (${year})` : `קבלות שהוזנו ידנית (${year})`}
         </h2>
+        {morning.state === "ok" && (
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            לא נכללות בסכומים. ההכנסות והתקרה מחושבות מהקבלות במורנינג בלבד.
+          </p>
+        )}
         <ul className="flex flex-col gap-2">
           {receipts.map((receipt) => (
               <ReceiptRow

@@ -1,16 +1,9 @@
-import { getReceiptsForYear } from "@/lib/data/receipts";
-import { getMorningData } from "@/lib/data/morning";
-import { countedTotal, receiptsForYear } from "@/lib/utils/morning-documents";
+import { getReceiptIncomeForYear } from "@/lib/data/receipt-income";
 import TaxProgressBar from "@/components/TaxProgressBar";
 
 export default async function IncomeSummaryWidget() {
   const year = new Date().getFullYear();
-  const [receipts, morning] = await Promise.all([getReceiptsForYear(year), getMorningData()]);
+  const { total, source } = await getReceiptIncomeForYear(year);
 
-  const actualIncome = receipts.reduce(
-    (sum, receipt) => sum + (Number(receipt.amount) || 0),
-    countedTotal(receiptsForYear(morning.documents, year))
-  );
-
-  return <TaxProgressBar currentTotal={actualIncome} />;
+  return <TaxProgressBar currentTotal={total} year={year} source={source} />;
 }

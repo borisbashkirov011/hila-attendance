@@ -1,7 +1,6 @@
 import type { MorningData } from "@/lib/data/morning";
 import { refreshMorningAction } from "@/lib/actions/morning";
 import {
-  MORNING_RECEIPTS_FROM,
   paymentRequests,
   receiptsForYear,
   type MorningDocument,
@@ -62,7 +61,7 @@ export default function MorningSection({ data, year }: { data: MorningData; year
 
       {data.state === "error" ? (
         <p className="text-sm text-red-600 dark:text-red-400">
-          לא הצלחתי לקבל נתונים ממורנינג, ולכן הקבלות משם לא נכללות בסכומים כרגע.
+          לא הצלחתי לקבל נתונים ממורנינג, ולכן הסכומים כרגע הם רק לפי קבלות שהוזנו ידנית.
         </p>
       ) : (
         <>
@@ -80,9 +79,7 @@ export default function MorningSection({ data, year }: { data: MorningData; year
           <div className="flex flex-col gap-2">
             <h3 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">קבלות ממורנינג ({year})</h3>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              {MORNING_RECEIPTS_FROM > `${year}-12-31`
-                ? "מוצגות לידיעה בלבד. הן ייכנסו לסכומים ולתקרת עוסק פטור החל מ-1.1.2027."
-                : "נכללות בסכומים ובתקרת עוסק פטור. קבלה שהופקה במורנינג לא צריך להוסיף גם ידנית."}
+              ההכנסות ותקרת עוסק פטור מחושבות מהקבלות האלה. אין צורך להוסיף אותן גם ידנית.
             </p>
             <Rows documents={receipts} empty="אין עדיין קבלות השנה." />
           </div>

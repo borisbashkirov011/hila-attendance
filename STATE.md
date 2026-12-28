@@ -36,7 +36,8 @@ Next.js 16 (App Router, `src/proxy.ts` instead of middleware) + React 19 + TS st
 ## Session 2026-12-28: Morning (Green Invoice), read-only
 - Env: `MORNING_API_ID`, `MORNING_API_SECRET` (Best plan or higher). Unset = feature hidden. Optional `MORNING_API_URL` / `MORNING_TOKEN_URL` for the sandbox.
 - `src/lib/data/morning.ts` (`getMorningData`): documents via `/documents/search`, cached 4h because Best has ~500 API calls a month; "רענון" button on `/taxes` clears it.
-- Receipts from Morning count toward osek patur and actual income only from 2027-01-01 (`MORNING_RECEIPTS_FROM`), since 2026 receipts were typed in by hand. Client names are never stored in Supabase.
+- Osek patur and actual income come only from Morning receipts (by receipt date); hand-typed receipts are a fallback when Morning is off or down (`src/lib/data/receipt-income.ts`). Client names are never stored in Supabase.
+- Osek patur limit per year in `src/lib/utils/osek-patur.ts`: add 2027 when published.
 - `/api/dashboard-summary` now has `paymentRequests` (with client names; the dashboard keeps them behind its login).
 - NOT yet checked against the real account: response field names and which document types Hila uses (`src/lib/utils/morning-documents.ts`).
 
